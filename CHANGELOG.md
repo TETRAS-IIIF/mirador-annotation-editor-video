@@ -12,6 +12,8 @@ Entries types:
 
 ## [Unreleased]
 
+## [1.6.2]
+
 - MERGE : MAE main after 1.4.1 (draft actions inside the list item: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/279)
 - CHANGED : Draft actions in the annotation list sit inside the draft's own item, after its text: the item gets a left border and a light tint in the draft color, and Accept / Reject are check / cross icon buttons (tooltips "Accept (publish)" / "Reject (delete)", labels naming the annotation). They used to be a bar outside the item, below its divider, which read as belonging to the next annotation
 - ADDED : The demo marks annotations with `"x-status": "draft"` as drafts
