@@ -17,6 +17,19 @@ Entries types:
 - ADDED : Video/audio time range: big "Set start here" / "Set end here" buttons take the playhead time (keys I / O, ignored while typing in a field), to the millisecond instead of whole seconds. A "Precise time" switch shows a milliseconds field; by default the fields stay hours / minutes / seconds. Up / Down arrows in a time field nudge the time by 0.1 s (Shift: 1 s)
 - CHANGED : Time fields apply what is typed on Enter or when leaving the field, and seek the player once; dragging the slider no longer seeks on every move, only on release. Video seeking from the time inputs now actually reaches the player
 - FIXED : Start and end are kept inside the media duration (the end field had no limit) and never inverted: moving the start past the end pushes the end, moving the end before the start pulls the start. Time labels are translated (English, French)
+- MERGE : MAE main + #281 #282 #283 (editor keys, undo/redo, duplicate, next/previous, creator name, AI draft labels: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/281, https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/282, https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/283)
+- CHANGED : Clearer AI wording. A draft's badge in the annotation list and the editor banner say "Suggested by AI (<model>), not yet checked" (the model when known) instead of "DRAFT · AI" / "Suggested by <model>". A published annotation whose content records a reviewer (`reviewedBy`, with `lastReviewed`, as written by Mirador Multi User when a draft is accepted) shows "Suggested by AI (<model>) · Checked by <name>" under its text (just "Checked by <name>" without a `generator`)
+- ADDED : "Reject all" and "Accept all" in the drafts footer ask for confirmation first, in a dialog stating how many drafts they affect (Cancel is focused; Escape cancels). Single Accept / Reject are unchanged
+- ADDED : Tool keys in the annotation editor: V select, R rectangle, C circle (ellipse in the drawing mode), P polygon, F freehand, T text. Each tool button shows a label under its icon and its key in the tooltip. Keys are ignored while typing in a field
+- ADDED : Freehand tool button. FIXED : freehand drawing, which failed on the first mouse move
+- ADDED : Undo / redo of drawing changes (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and Undo / Redo buttons), up to 50 steps
+- ADDED : Duplicate the selected shape (Ctrl+D or the Duplicate button), and Duplicate annotation in the annotation list
+- ADDED : Next / previous annotation of the visible canvases (J / K, and Previous / Next buttons under the annotation list), off while an editor is open
+- ADDED : Save and create next button in the editor footer
+- CHANGED : Enter saves only a note, text or tag annotation that has a target and some content, and otherwise says what is missing. The Save button is unchanged
+- FIXED : An annotation whose `creator` (or `lastEditor`) is an object such as `{ type: "Person", name: "…" }`, or an array, shows the name instead of "[object Object]"
+- FIXED : A key MAE uses no longer also acts in OpenSeadragon when its canvas has the focus (R rotating, F flipping, A panning, J/K changing page): MAE cancels OpenSeadragon's action through its `canvas-key` event. Keys MAE doesn't use in the current state (R without an open editor) still go to OpenSeadragon
+- CHANGED : Hotkeys no longer fire with Ctrl or Alt held (except their own Ctrl combinations), so Ctrl+V, Ctrl+A and the like keep their usual meaning
 
 ## [1.6.3]
 
