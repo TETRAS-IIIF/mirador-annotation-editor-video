@@ -23,7 +23,7 @@ describe('MAEV forms use the MUI 7+ Grid API', () => {
     const { container } = render(
       <TargetTimeInput onChange={vi.fn()} playerReferences={playerReferences} tend={30} tstart={5} windowId="w1" />,
     );
-    expect(container).toHaveTextContent('Start');
+    expect(container).toHaveTextContent('set_start_here');
     expect(leakedAttributes(container)).toEqual([]);
   });
 
