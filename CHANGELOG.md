@@ -12,6 +12,9 @@ Entries types:
 
 ## [Unreleased]
 
+- MERGE : MAE main after 1.4.1 (drafts footer no longer covers the annotation list: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/280)
+- FIXED : The drafts footer ("N drafts, Reject all, Accept all") no longer covers the annotation list: it sits under the list, sticky at the bottom of the companion window with an opaque background. In a narrow window its text and buttons no longer wrap word by word (the buttons move to a second line together), and in book view it is shown once, under the last canvas
+
 ## [1.6.3]
 
 - FIXED : react-konva is kept on 19.2.x (`~19.2.7`). 1.6.2 was built with react-konva 19.3.2, which is bundled in `dist` and refuses to start with React 19.2 ("react-konva requires React 19.3 or later"), so apps on React 19.2 (MMU) crashed at load. react-konva 19.2 runs on any React 19
