@@ -12,6 +12,8 @@ Entries types:
 
 ## [Unreleased]
 
+## [1.6.3]
+
 - FIXED : react-konva is kept on 19.2.x (`~19.2.7`). 1.6.2 was built with react-konva 19.3.2, which is bundled in `dist` and refuses to start with React 19.2 ("react-konva requires React 19.3 or later"), so apps on React 19.2 (MMU) crashed at load. react-konva 19.2 runs on any React 19
 
 ## [1.6.2]
