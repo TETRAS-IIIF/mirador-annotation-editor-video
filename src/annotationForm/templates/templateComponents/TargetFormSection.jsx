@@ -4,6 +4,7 @@ import { Grid, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_TYPES, TEMPLATE } from '../../AnnotationFormUtils';
 import TargetTimeInput from '../../TargetTimeInput';
+import { clampTime } from '../../timeRangeUtils';
 import { TargetSpatialInput } from './TargetSpatialInput';
 
 /**
@@ -46,8 +47,9 @@ export default function TargetFormSection({
     if (mediaType === MEDIA_TYPES.VIDEO) {
       next.fullCanvaXYWH = `0,0,${playerReferences.getMediaTrueWidth()},${playerReferences.getMediaTrueHeight()}`;
       next.tstart = playerReferences.getCurrentTime() || 0;
-      next.tend = playerReferences.getMediaDuration()
-        ? Math.floor(playerReferences.getMediaDuration()) : 0;
+      // The whole rest of the media, to the millisecond (no longer floored to the second)
+      const duration = Number(playerReferences.getMediaDuration());
+      next.tend = Number.isFinite(duration) && duration > 0 ? clampTime(duration, duration) : 0;
     }
 
     /** Handle timeTargetInput  and spatialTargetInput* */
