@@ -1,184 +1,220 @@
-import { Grid } from '@mui/material';
+import {
+  Button, FormControlLabel, Grid, Switch, Tooltip,
+} from '@mui/material';
 import Typography from '@mui/material/Typography';
 import Slider from '@mui/material/Slider';
-import ToggleButton from '@mui/material/ToggleButton';
-import { Alarm } from '@mui/icons-material';
-import React from 'react';
+import { FirstPage, LastPage } from '@mui/icons-material';
+import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { styled } from '@mui/material/styles';
+import { useDispatch, useStore } from 'react-redux';
+import { useTranslation } from 'react-i18next';
+import { getFocusedWindowId } from 'mirador';
 import HMSInput from './HMSInput';
 import { MEDIA_TYPES } from './AnnotationFormUtils';
+import { isEditableTarget } from '../hotkeys/hotkeysEvents';
+import { formatTime, moveEnd, moveStart } from './timeRangeUtils';
 
+/** Keys setting the start / end of the range at the playhead */
+export const SET_START_KEY = 'i';
+export const SET_END_KEY = 'o';
 
-const StyledLabelSelector = styled('p')(({ theme }) => ({
-  fontSize: '15px',
-  margin: 0,
-  minWidth: '40px',
-}));
+const kbdSx = {
+  border: '1px solid rgba(255,255,255,0.3)',
+  borderRadius: '4px',
+  ml: 1,
+  px: 0.5,
+};
 
-const StyledToggleButton = styled(ToggleButton)(({ theme }) => ({
-  border: 'none',
-  height: '30px',
-  margin: 'auto',
-  marginLeft: '0',
-  marginRight: '5px',
-}));
+/** Tooltip text: label followed by its key */
+function KeyTooltipTitle({ label, shortcut }) {
+  return (
+    <span>
+      {label}
+      <Typography component="kbd" variant="caption" sx={kbdSx}>{shortcut.toUpperCase()}</Typography>
+    </span>
+  );
+}
 
-/** Form part with time mangement, dual slider + double input. Mange Tstart and Tend value */
+KeyTooltipTitle.propTypes = {
+  label: PropTypes.string.isRequired,
+  shortcut: PropTypes.string.isRequired,
+};
+
+/**
+ * Form part for the time range of a video/audio annotation: "Set start here" /
+ * "Set end here" buttons (keys I / O), a range slider and two time fields.
+ * The range is kept inside the media and never inverted: moving the start past
+ * the end pushes the end, moving the end before the start pulls the start.
+ */
 function TargetTimeInput({
   onChange,
-playerReferences,
+  playerReferences,
   tend,
   tstart,
   windowId,
 }) {
+  const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const store = useStore();
+  const [precise, setPrecise] = useState(false);
+  // Slider thumb being dragged: 0 for start, 1 for end.
+  const activeThumb = useRef(0);
+
+  const mediaType = playerReferences.getMediaType();
   let duration;
-
-  if (playerReferences.getMediaType() === MEDIA_TYPES.VIDEO
-    || playerReferences.getMediaType() === MEDIA_TYPES.AUDIO) {
-    duration = playerReferences.getMediaDuration();
+  if (mediaType === MEDIA_TYPES.VIDEO || mediaType === MEDIA_TYPES.AUDIO) {
+    duration = Number(playerReferences.getMediaDuration());
   }
+  const audioElement = mediaType === MEDIA_TYPES.AUDIO
+    ? playerReferences.getAudioElement()
+    : undefined;
 
-  let audioElement;
-
-  if (playerReferences.getMediaType() === MEDIA_TYPES.AUDIO) {
-    audioElement = playerReferences.getAudioElement();
-  }
-
-  /** set annotation start time to current time */
-  const setTstartNow = () => {
-    onChange({
-      tstart: Math.floor(playerReferences.getCurrentTime()),
-    });
-  };
-
-  /** set annotation end time to current time */
-  const setTendNow = () => {
-    onChange({
-      tend: Math.floor(playerReferences.getCurrentTime()),
-    });
-  };
-
-  // TODO: Décomposer cette fonction pour que la maj des
-  //  state se face au onChange et l'appelle a seekToTstart /
-  // end se face au 'onChangeCommitted' mui propriété afin d'éviter l'effet indésiré sur la vidéo
-  /**
-   * Change from slider
-   * @param {Event} event
-   * @param {any} newValueTime
-   */
-  const handleChangeTime = (event, newValueTime) => {
-    const timeStart = newValueTime[0];
-    const timeEnd = newValueTime[1];
-    if (timeStart !== tstart) {
-      updateTstart(timeStart);
-    }
-    if (timeEnd !== tend) {
-      updateTend(timeEnd);
-    }
-  };
-
-  /** Change from Tstart HMS Input */
-  const updateTstart = (valueTstart) => {
-    if (valueTstart > tend) {
-      return;
-    }
+  /** Move the player to a time */
+  const seek = (time) => {
     if (audioElement) {
-      audioElement.currentTime = valueTstart;
+      audioElement.currentTime = time;
     }
-    onChange({
-      tstart: valueTstart,
-      ...playerReferences.setSeekTo(valueTstart),
-      ...playerReferences.setCurrentTime(valueTstart),
-    });
+    if (mediaType === MEDIA_TYPES.VIDEO) {
+      dispatch(playerReferences.setSeekTo(time));
+      dispatch(playerReferences.setCurrentTime(time));
+    }
   };
 
-  /** update annotation end time */
-  const updateTend = (valueTend) => {
-    if (audioElement) {
-      audioElement.currentTime = valueTend;
-    }
-    onChange({
-      tend: valueTend,
-      ...playerReferences.setSeekTo(valueTend),
-      ...playerReferences.setCurrentTime(valueTend),
-    });
+  /** Update the start, keeping the range valid; returns the new range */
+  const updateTstart = (value) => {
+    const range = moveStart(value, { duration, tend });
+    onChange(range);
+    return range;
   };
+
+  /** Update the end, keeping the range valid; returns the new range */
+  const updateTend = (value) => {
+    const range = moveEnd(value, { duration, tstart });
+    onChange(range);
+    return range;
+  };
+
+  /** Start typed in a time field: update it and show that frame */
+  const commitTstart = (value) => seek(updateTstart(value).tstart);
+  /** End typed in a time field: update it and show that frame */
+  const commitTend = (value) => seek(updateTend(value).tend);
+
+  /** Start at the playhead: no seek, the player is already there */
+  const setTstartHere = () => updateTstart(playerReferences.getCurrentTime());
+  /** End at the playhead */
+  const setTendHere = () => updateTend(playerReferences.getCurrentTime());
+
+  /** Slider moved: update the range only, seeking waits for the release */
+  const handleSliderChange = (event, value, thumb) => {
+    activeThumb.current = thumb;
+    if (thumb === 0) {
+      updateTstart(value[0]);
+    } else {
+      updateTend(value[1]);
+    }
+  };
+
+  /** Slider released: show the frame under the thumb that was moved */
+  const handleSliderCommitted = (event, value) => {
+    const range = activeThumb.current === 0
+      ? moveStart(value[0], { duration, tend })
+      : moveEnd(value[1], { duration, tstart });
+    seek(activeThumb.current === 0 ? range.tstart : range.tend);
+  };
+
+  // I / O set the start / end at the playhead, unless the user is typing
+  // or another window has the focus.
+  const keyHandlers = useRef();
+  keyHandlers.current = { setTendHere, setTstartHere };
+  useEffect(() => {
+    /** Keydown listener for I / O */
+    const onKeyDown = (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (isEditableTarget(event.target)) return;
+      const key = event.key?.toLowerCase();
+      if (key !== SET_START_KEY && key !== SET_END_KEY) return;
+      const focused = getFocusedWindowId(store.getState());
+      if (focused && focused !== windowId) return;
+      event.preventDefault();
+      if (key === SET_START_KEY) keyHandlers.current.setTstartHere();
+      else keyHandlers.current.setTendHere();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [store, windowId]);
+
+  const sliderMax = Number.isFinite(duration) && duration > 0
+    ? duration
+    : Math.max(tend, tstart, 1);
 
   return (
     <Grid container direction="column" spacing={1}>
-      <Grid
-        container
-        direction="column"
-        spacing={1}
-      >
-        <Grid>
-          <Typography variant="subFormSectionTitle">Time</Typography>
-        </Grid>
-        <Grid container>
-          <Slider
-            sx={{
-              marginLeft: '5px',
-              width: '90%',
-            }}
-            size="small"
-            value={[tstart, tend]}
-            onChange={handleChangeTime}
-            valueLabelDisplay="auto"
-            aria-labelledby="range-slider"
-            max={Math.round(duration)}
-            color="primary"
-            windowId={windowId}
-          />
-        </Grid>
+      <Grid>
+        <Typography variant="subFormSectionTitle">{t('time')}</Typography>
+      </Grid>
+      <Grid container spacing={1} wrap="nowrap">
+        <Tooltip title={<KeyTooltipTitle label={t('set_start_here_tooltip')} shortcut={SET_START_KEY} />}>
+          <Button
+            fullWidth
+            variant="outlined"
+            startIcon={<FirstPage />}
+            onClick={setTstartHere}
+          >
+            {t('set_start_here')}
+          </Button>
+        </Tooltip>
+        <Tooltip title={<KeyTooltipTitle label={t('set_end_here_tooltip')} shortcut={SET_END_KEY} />}>
+          <Button
+            fullWidth
+            variant="outlined"
+            endIcon={<LastPage />}
+            onClick={setTendHere}
+          >
+            {t('set_end_here')}
+          </Button>
+        </Tooltip>
+      </Grid>
+      <Grid container>
+        <Slider
+          sx={{
+            marginLeft: '5px',
+            width: '90%',
+          }}
+          size="small"
+          value={[tstart, tend]}
+          onChange={handleSliderChange}
+          onChangeCommitted={handleSliderCommitted}
+          disableSwap
+          valueLabelDisplay="auto"
+          valueLabelFormat={(value) => formatTime(value, precise)}
+          getAriaLabel={(index) => (index === 0 ? t('start') : t('end'))}
+          getAriaValueText={(value) => formatTime(value, true)}
+          min={0}
+          max={sliderMax}
+          step={0.1}
+          color="primary"
+        />
       </Grid>
       <Grid container spacing={2} direction="column">
-        <Grid container>
-          <Grid container direction="column">
-            <Grid
-              sx={{ alignItems: 'center' }}
-            >
-              <StyledLabelSelector>
-                Start
-              </StyledLabelSelector>
-            </Grid>
-            <Grid>
-              <StyledToggleButton
-                value="true"
-                title="Set current time"
-                size="small"
-                onClick={setTstartNow}
-              >
-                <Alarm fontSize="small" />
-              </StyledToggleButton>
-            </Grid>
-          </Grid>
-          <HMSInput seconds={tstart} onChange={updateTstart} duration={duration} />
+        <Grid container direction="column" spacing={0}>
+          <Typography variant="body2">{t('start')}</Typography>
+          <HMSInput label={t('start')} seconds={tstart} onChange={commitTstart} precise={precise} />
         </Grid>
-        <Grid container>
-          <Grid
-            container
-            direction="column"
-          >
-            <Grid
-              sx={{ alignItems: 'center' }}
-            >
-              <StyledLabelSelector>
-                End
-              </StyledLabelSelector>
-            </Grid>
-            <Grid>
-              <StyledToggleButton
-                value="true"
-                title="Set current time"
+        <Grid container direction="column" spacing={0}>
+          <Typography variant="body2">{t('end')}</Typography>
+          <HMSInput label={t('end')} seconds={tend} onChange={commitTend} precise={precise} />
+        </Grid>
+        <Grid>
+          <FormControlLabel
+            control={(
+              <Switch
                 size="small"
-                onClick={setTendNow}
-              >
-                <Alarm fontSize="small" />
-              </StyledToggleButton>
-            </Grid>
-          </Grid>
-          <HMSInput seconds={tend} onChange={updateTend} />
+                checked={precise}
+                onChange={(event) => setPrecise(event.target.checked)}
+              />
+            )}
+            label={t('precise_time')}
+          />
         </Grid>
       </Grid>
     </Grid>

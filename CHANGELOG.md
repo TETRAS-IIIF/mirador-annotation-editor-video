@@ -14,6 +14,9 @@ Entries types:
 
 - MERGE : MAE main after 1.4.1 (drafts footer no longer covers the annotation list: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/280)
 - FIXED : The drafts footer ("N drafts, Reject all, Accept all") no longer covers the annotation list: it sits under the list, sticky at the bottom of the companion window with an opaque background. In a narrow window its text and buttons no longer wrap word by word (the buttons move to a second line together), and in book view it is shown once, under the last canvas
+- ADDED : Video/audio time range: big "Set start here" / "Set end here" buttons take the playhead time (keys I / O, ignored while typing in a field), to the millisecond instead of whole seconds. A "Precise time" switch shows a milliseconds field; by default the fields stay hours / minutes / seconds. Up / Down arrows in a time field nudge the time by 0.1 s (Shift: 1 s)
+- CHANGED : Time fields apply what is typed on Enter or when leaving the field, and seek the player once; dragging the slider no longer seeks on every move, only on release. Video seeking from the time inputs now actually reaches the player
+- FIXED : Start and end are kept inside the media duration (the end field had no limit) and never inverted: moving the start past the end pushes the end, moving the end before the start pulls the start. Time labels are translated (English, French)
 
 ## [1.6.3]
 
