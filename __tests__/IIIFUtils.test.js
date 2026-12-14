@@ -259,6 +259,54 @@ describe('convertAnnotationStateToBeSaved', () => {
     ]);
   });
 
+  it('keeps the bodies the editor does not manage on a video annotation (time range target)', async () => {
+    const assessing = { purpose: 'assessing', type: 'TextualBody', value: 'Uncertain: who speaks' };
+    const source = {
+      format: 'text/html', id: 'https://example.org/page', label: 'Page title', purpose: 'linking', type: 'Text',
+    };
+    const annotationState = baseAnnotationState(TEMPLATE.MULTIPLE_BODY_TYPE);
+    annotationState.maeData.target.drawingState.shapes = [simpleRectangleShape()];
+    annotationState.maeData.target.tstart = 5;
+    annotationState.maeData.target.tend = 12;
+    annotationState.body = [
+      { purpose: 'describing', type: 'TextualBody', value: 'Old text' },
+      assessing,
+      source,
+    ];
+
+    const result = await convertAnnotationStateToBeSaved(
+      annotationState,
+      { id: 'canvas1' },
+      'window1',
+      playerReferences,
+    );
+
+    expect(result.body).toEqual([
+      { purpose: 'describing', type: 'TextualBody', value: 'Hello world' },
+      assessing,
+      source,
+    ]);
+    expect(result.target).toBe('canvas1#xywh=10,20,30,40&t=5,12');
+  });
+
+  it('leaves the single body of a video template (KONVA_TYPE) as it is', async () => {
+    const annotationState = baseAnnotationState(TEMPLATE.KONVA_TYPE);
+    annotationState.body = {
+      id: 'https://example.org/image.jpg', purpose: 'assessing', type: 'Image', value: 'Note',
+    };
+
+    const result = await convertAnnotationStateToBeSaved(
+      annotationState,
+      { id: 'canvas1' },
+      'window1',
+      playerReferences,
+    );
+
+    expect(result.body).toEqual({
+      id: 'https://example.org/image.jpg', purpose: 'assessing', type: 'Image', value: 'Note',
+    });
+  });
+
   it('does not build a body array for TAGGING_TYPE (only MULTIPLE_BODY_TYPE gets one)', async () => {
     const annotationState = baseAnnotationState(TEMPLATE.TAGGING_TYPE);
 

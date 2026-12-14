@@ -12,7 +12,8 @@ Entries types:
 
 ## [Unreleased]
 
-- MERGE : MAE 1.5.0 (dompurify 3.5.1: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/285; react-konva was already kept on 19.2.x in 1.6.3)
+- MERGE : MAE main + https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/287 (keep bodies the editor doesn't manage). MAE main brings 1.5.0: dompurify 3.5.1 (https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/285); react-konva was already kept on 19.2.x in 1.6.3
+- FIXED : Saving an annotation edited in the editor keeps the bodies the editor doesn't manage (an `assessing` note, `linking` sources, a second text body, ...) in the multiple-body template, which annotations written outside the editor (such as assistant drafts) open in, video time ranges included. They used to be dropped, as `body` was rebuilt from the text body and tags only. The drawing, image, network and manifest templates keep their single body object as it is. The managed bodies come first, then the kept ones in their original order (https://github.com/TETRAS-IIIF/mmu-agents-backend/issues/43)
 - SECURITY : dompurify updated to 3.5.1, bundled in the published files
 
 ## [1.7.0]
