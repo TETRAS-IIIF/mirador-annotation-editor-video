@@ -12,6 +12,9 @@ Entries types:
 
 ## [Unreleased]
 
+- MERGE : MAE 1.5.0 (dompurify 3.5.1: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/285; react-konva was already kept on 19.2.x in 1.6.3)
+- SECURITY : dompurify updated to 3.5.1, bundled in the published files
+
 ## [1.7.0]
 
 - MERGE : MAE main after 1.4.1 (drafts footer no longer covers the annotation list: https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/280)
